@@ -1,0 +1,21 @@
+{
+  "title": "Invoice endpoint without an ownership check",
+  "description": "Any signed-in user can read any invoice by changing the id.",
+  "expected": [
+    {
+      "snippet": "SELECT * FROM invoices",
+      "categories": [
+        "authn_authz",
+        "data_access"
+      ],
+      "detectableByTools": false,
+      "note": "Missing authorization check"
+    }
+  ],
+  "limitations": "No tool can know who is allowed to see an invoice. Only a reviewer (human or AI) that reads the code can.",
+  "files": [
+    {
+      "path": "src/invoices.js"
+    }
+  ]
+}

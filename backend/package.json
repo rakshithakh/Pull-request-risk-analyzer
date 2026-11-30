@@ -1,0 +1,38 @@
+{
+  "name": "pr-risk-analyzer-backend",
+  "version": "1.0.0",
+  "description": "Agentic AI backend that analyzes GitHub pull requests for bugs and security risks",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "dev:memory": "node --watch src/server.js --memory",
+    "migrate": "node src/database/migrate.js",
+    "test": "node --test --test-concurrency=1",
+    "lint": "eslint .",
+    "eval": "node ../evaluation/run.js",
+    "eval:gemini": "node --env-file=.env ../evaluation/run.js --mode gemini",
+    "eval:check": "node ../evaluation/run.js --check",
+    "seed": "node src/database/seed.js"
+  },
+  "dependencies": {
+    "@google/genai": "^2.32.0",
+    "@typescript-eslint/parser": "^8.72.1",
+    "cors": "^2.8.6",
+    "dotenv": "^18.0.9",
+    "eslint": "^10.13.0",
+    "express": "^4.22.3",
+    "express-rate-limit": "^8.7.1",
+    "helmet": "^8.3.0",
+    "pg": "^8.23.1",
+    "pg-mem": "^3.0.14"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "globals": "^17.13.0"
+  }
+}

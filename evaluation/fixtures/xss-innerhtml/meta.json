@@ -1,0 +1,28 @@
+{
+  "title": "Unescaped HTML in React and DOM code",
+  "description": "dangerouslySetInnerHTML and innerHTML with caller-supplied text.",
+  "expected": [
+    {
+      "snippet": "dangerouslySetInnerHTML",
+      "categories": [
+        "injection"
+      ],
+      "detectableByTools": true,
+      "note": "React raw HTML"
+    },
+    {
+      "snippet": "el.innerHTML",
+      "categories": [
+        "injection"
+      ],
+      "detectableByTools": true,
+      "note": "DOM raw HTML"
+    }
+  ],
+  "limitations": "",
+  "files": [
+    {
+      "path": "src/Comment.jsx"
+    }
+  ]
+}

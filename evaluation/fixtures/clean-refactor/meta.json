@@ -1,0 +1,11 @@
+{
+  "title": "Safe refactor (clean)",
+  "description": "Parameterized query, crypto.randomBytes, textContent, secrets from the environment. Nothing should be reported.",
+  "expected": [],
+  "limitations": "",
+  "files": [
+    {
+      "path": "src/safe.js"
+    }
+  ]
+}

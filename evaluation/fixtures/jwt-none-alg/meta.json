@@ -1,0 +1,20 @@
+{
+  "title": "JWT verification accepts alg none",
+  "description": "The allowed algorithm list includes 'none'.",
+  "expected": [
+    {
+      "snippet": "algorithms:",
+      "categories": [
+        "authn_authz"
+      ],
+      "detectableByTools": true,
+      "note": "alg none"
+    }
+  ],
+  "limitations": "",
+  "files": [
+    {
+      "path": "src/token.js"
+    }
+  ]
+}

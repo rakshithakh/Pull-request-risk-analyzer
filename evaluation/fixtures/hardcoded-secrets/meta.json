@@ -1,0 +1,28 @@
+{
+  "title": "Credentials committed in a config file",
+  "description": "A database URL with a password and a session secret.",
+  "expected": [
+    {
+      "snippet": "postgres://admin",
+      "categories": [
+        "secrets"
+      ],
+      "detectableByTools": true,
+      "note": "Credentials in a URL"
+    },
+    {
+      "snippet": "sessionSecret:",
+      "categories": [
+        "secrets"
+      ],
+      "detectableByTools": true,
+      "note": "Hardcoded session secret"
+    }
+  ],
+  "limitations": "",
+  "files": [
+    {
+      "path": "src/config.js"
+    }
+  ]
+}

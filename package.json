@@ -1,0 +1,18 @@
+{
+  "name": "pr-risk-analyzer",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Agentic AI GitHub pull request risk analyzer (JavaScript, Node.js, React, PostgreSQL)",
+  "scripts": {
+    "install:all": "npm --prefix backend install && npm --prefix frontend install",
+    "dev:backend": "npm --prefix backend run dev",
+    "dev:backend:memory": "npm --prefix backend run dev:memory",
+    "dev:frontend": "npm --prefix frontend run dev",
+    "migrate": "npm --prefix backend run migrate",
+    "seed": "npm --prefix backend run seed",
+    "test": "npm --prefix backend test && npm --prefix frontend test",
+    "lint": "npm --prefix backend run lint && npm --prefix frontend run lint",
+    "build": "npm --prefix frontend run build",
+    "eval": "npm --prefix backend run eval"
+  }
+}

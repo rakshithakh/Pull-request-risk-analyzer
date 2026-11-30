@@ -1,0 +1,36 @@
+{
+  "title": "Swallowed error and logic slips",
+  "description": "Empty catch, assignment in a condition, duplicate switch case.",
+  "expected": [
+    {
+      "snippet": "} catch (err) {}",
+      "categories": [
+        "error_handling"
+      ],
+      "detectableByTools": true,
+      "note": "Empty catch"
+    },
+    {
+      "snippet": "if (label = lookup",
+      "categories": [
+        "logic_bug"
+      ],
+      "detectableByTools": true,
+      "note": "Assignment in condition"
+    },
+    {
+      "snippet": "case 1: return 'b'",
+      "categories": [
+        "logic_bug"
+      ],
+      "detectableByTools": true,
+      "note": "Duplicate case"
+    }
+  ],
+  "limitations": "",
+  "files": [
+    {
+      "path": "src/records.js"
+    }
+  ]
+}

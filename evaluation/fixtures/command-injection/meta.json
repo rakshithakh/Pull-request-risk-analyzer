@@ -1,0 +1,20 @@
+{
+  "title": "Shell command built from a query parameter",
+  "description": "exec() with a template literal containing request data.",
+  "expected": [
+    {
+      "snippet": "exec(`convert",
+      "categories": [
+        "injection"
+      ],
+      "detectableByTools": true,
+      "note": "Command injection"
+    }
+  ],
+  "limitations": "",
+  "files": [
+    {
+      "path": "src/convert.js"
+    }
+  ]
+}

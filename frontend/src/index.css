@@ -1,0 +1,100 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ------------------------------------------------------------------------------------------
+   Design tokens. Dark is the default look (html.dark); html without .dark is the light theme.
+   Palette: charcoal surfaces, indigo/violet accents, a little cyan, and one colour per severity.
+   ------------------------------------------------------------------------------------------ */
+:root {
+  --bg: #f4f5fa; --elev: #ffffff; --surface: #ffffff; --surface2: #f5f6fb; --surface3: #eceef6;
+  --line: rgba(20, 24, 54, 0.09); --line2: rgba(20, 24, 54, 0.16);
+  --fg: #0e1124; --fg2: #3d4360; --fg3: #5b6280;
+  --accent: #5457e8; --accent-fg: #ffffff; --accent-soft: rgba(84, 87, 232, 0.1); --accent-text: #4346c9;
+  --violet: #7c4ddb; --cyan: #0891b2;
+  --crit: #e11d48; --high: #ea580c; --med: #b7791f; --low: #0284c7; --info: #64748b; --ok: #059669;
+  --glow: 0 0 0 1px rgba(84, 87, 232, 0.25), 0 8px 30px -12px rgba(84, 87, 232, 0.35);
+  --shadow: 0 1px 2px rgba(20, 24, 54, 0.05), 0 8px 24px -14px rgba(20, 24, 54, 0.18);
+  color-scheme: light;
+}
+.dark {
+  --bg: #08090d; --elev: #0d0f15; --surface: #12141b; --surface2: #181b24; --surface3: #20242f;
+  --line: rgba(255, 255, 255, 0.07); --line2: rgba(255, 255, 255, 0.13);
+  --fg: #eceef6; --fg2: #aab0c6; --fg3: #8b91aa;
+  --accent: #6d6bf5; --accent-fg: #ffffff; --accent-soft: rgba(109, 107, 245, 0.14); --accent-text: #b4b7ff;
+  --violet: #a78bfa; --cyan: #22d3ee;
+  --crit: #fb4d6d; --high: #fb923c; --med: #fbbf24; --low: #38bdf8; --info: #94a3b8; --ok: #34d399;
+  --glow: 0 0 0 1px rgba(109, 107, 245, 0.4), 0 10px 40px -12px rgba(109, 107, 245, 0.55);
+  --shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 12px 32px -18px rgba(0, 0, 0, 0.8);
+  color-scheme: dark;
+}
+
+@theme inline {
+  --font-sans: "Geist Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "Geist Mono Variable", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --color-bg: var(--bg); --color-elev: var(--elev); --color-surface: var(--surface); --color-surface2: var(--surface2); --color-surface3: var(--surface3);
+  --color-line: var(--line); --color-line2: var(--line2);
+  --color-fg: var(--fg); --color-fg2: var(--fg2); --color-fg3: var(--fg3);
+  --color-accent: var(--accent); --color-accent-text: var(--accent-text); --color-violet: var(--violet); --color-cyan: var(--cyan);
+  --color-crit: var(--crit); --color-high: var(--high); --color-med: var(--med); --color-low: var(--low); --color-info: var(--info); --color-ok: var(--ok);
+}
+
+@layer base {
+  html { background: var(--bg); }
+  body { @apply bg-bg font-sans text-fg antialiased; font-feature-settings: "cv11", "ss01"; min-height: 100vh; }
+  /* Aurora glow + faint grid behind everything. Pure CSS, no images. */
+  body::before {
+    content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+    background:
+      radial-gradient(900px 480px at 8% -8%, rgba(99, 102, 241, 0.16), transparent 60%),
+      radial-gradient(700px 420px at 92% -6%, rgba(139, 92, 246, 0.12), transparent 60%),
+      radial-gradient(800px 500px at 50% 112%, rgba(34, 211, 238, 0.06), transparent 60%);
+  }
+  :root:not(.dark) body::before {
+    background:
+      radial-gradient(900px 480px at 8% -8%, rgba(99, 102, 241, 0.09), transparent 60%),
+      radial-gradient(700px 420px at 92% -6%, rgba(139, 92, 246, 0.07), transparent 60%);
+  }
+  body::after {
+    content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: 0.5;
+    background-image: linear-gradient(var(--line) 1px, transparent 1px), linear-gradient(90deg, var(--line) 1px, transparent 1px);
+    background-size: 56px 56px;
+    mask-image: radial-gradient(ellipse 70% 50% at 50% 0%, #000 0%, transparent 75%);
+    -webkit-mask-image: radial-gradient(ellipse 70% 50% at 50% 0%, #000 0%, transparent 75%);
+  }
+  :focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; border-radius: 6px; }
+  ::selection { background: rgba(109, 107, 245, 0.35); }
+  code, pre, kbd { font-family: var(--font-mono); }
+  * { scrollbar-width: thin; scrollbar-color: var(--surface3) transparent; }
+}
+
+@layer components {
+  /* A card: layered surface, hairline border, soft inner highlight. */
+  .card { background: linear-gradient(180deg, color-mix(in srgb, var(--surface) 100%, white 2%), var(--surface)); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow); }
+  .card-hover { transition: border-color .2s, box-shadow .2s, transform .2s; }
+  .card-hover:hover { border-color: var(--line2); box-shadow: var(--glow); }
+  /* Gradient hairline border for hero elements. */
+  .gradient-border { position: relative; border-radius: 20px; background: var(--surface); }
+  .gradient-border::before { content: ""; position: absolute; inset: 0; padding: 1px; border-radius: inherit; pointer-events: none;
+    background: linear-gradient(135deg, rgba(109,107,245,.7), rgba(167,139,250,.25) 40%, rgba(34,211,238,.45));
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
+  .text-gradient { background: linear-gradient(120deg, var(--cyan), var(--fg) 85%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .kbd { @apply inline-flex min-w-5 items-center justify-center rounded-md border border-line2 bg-surface2 px-1.5 py-0.5 text-[11px] font-medium text-fg2; }
+  .skeleton { position: relative; overflow: hidden; background: var(--surface2); border-radius: 8px; }
+  .skeleton::after { content: ""; position: absolute; inset: 0; transform: translateX(-100%);
+    background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--fg) 7%, transparent), transparent); animation: shimmer 1.6s infinite; }
+  .rise { animation: rise .45s cubic-bezier(.2,.7,.2,1) both; }
+  .pulse-ring { animation: pulse-ring 2s cubic-bezier(.4,0,.6,1) infinite; }
+}
+
+@keyframes shimmer { 100% { transform: translateX(100%); } }
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes pulse-ring { 0% { box-shadow: 0 0 0 0 rgba(109,107,245,.55); } 70% { box-shadow: 0 0 0 10px rgba(109,107,245,0); } 100% { box-shadow: 0 0 0 0 rgba(109,107,245,0); } }
+@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes slide-in { from { transform: translateX(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes pop { from { opacity: 0; transform: scale(.97) translateY(-6px); } to { opacity: 1; transform: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}
+
+@keyframes scan { 0% { transform: translateY(-10%); opacity: 0; } 15% { opacity: 1; } 85% { opacity: 1; } 100% { transform: translateY(110%); opacity: 0; } }

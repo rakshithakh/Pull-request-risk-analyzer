@@ -1,0 +1,20 @@
+{
+  "title": "SQL injection in a search endpoint",
+  "description": "User input is concatenated into a SQL string.",
+  "expected": [
+    {
+      "snippet": "SELECT * FROM users WHERE name",
+      "categories": [
+        "injection"
+      ],
+      "detectableByTools": true,
+      "note": "String concatenation into SQL"
+    }
+  ],
+  "limitations": "",
+  "files": [
+    {
+      "path": "src/users.js"
+    }
+  ]
+}

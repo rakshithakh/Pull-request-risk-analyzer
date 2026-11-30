@@ -1,0 +1,28 @@
+{
+  "title": "Weak hash and predictable token",
+  "description": "MD5 for passwords and Math.random for a reset token.",
+  "expected": [
+    {
+      "snippet": "createHash('md5')",
+      "categories": [
+        "crypto"
+      ],
+      "detectableByTools": true,
+      "note": "MD5"
+    },
+    {
+      "snippet": "Math.random()",
+      "categories": [
+        "crypto"
+      ],
+      "detectableByTools": true,
+      "note": "Predictable token"
+    }
+  ],
+  "limitations": "",
+  "files": [
+    {
+      "path": "src/auth.js"
+    }
+  ]
+}

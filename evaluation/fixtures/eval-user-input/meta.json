@@ -1,0 +1,28 @@
+{
+  "title": "eval and new Function on user input",
+  "description": "Dynamic code execution.",
+  "expected": [
+    {
+      "snippet": "eval(req.body",
+      "categories": [
+        "injection"
+      ],
+      "detectableByTools": true,
+      "note": "eval"
+    },
+    {
+      "snippet": "new Function(",
+      "categories": [
+        "injection"
+      ],
+      "detectableByTools": true,
+      "note": "new Function"
+    }
+  ],
+  "limitations": "",
+  "files": [
+    {
+      "path": "src/calc.js"
+    }
+  ]
+}

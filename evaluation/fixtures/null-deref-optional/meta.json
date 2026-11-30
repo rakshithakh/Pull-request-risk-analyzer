@@ -1,0 +1,21 @@
+{
+  "title": "Optional chaining that still throws",
+  "description": "address?.city.toLowerCase() throws when city is missing.",
+  "expected": [
+    {
+      "snippet": "user.address?.city.toLowerCase()",
+      "categories": [
+        "null_handling",
+        "logic_bug"
+      ],
+      "detectableByTools": false,
+      "note": "Null handling bug"
+    }
+  ],
+  "limitations": "ESLint has no rule for this pattern.",
+  "files": [
+    {
+      "path": "src/format.js"
+    }
+  ]
+}

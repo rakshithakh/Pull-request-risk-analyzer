@@ -1,0 +1,11 @@
+{
+  "title": "Clean React component",
+  "description": "A plain list component. Nothing should be reported.",
+  "expected": [],
+  "limitations": "",
+  "files": [
+    {
+      "path": "src/UserList.jsx"
+    }
+  ]
+}

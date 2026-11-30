@@ -1,0 +1,5 @@
+{
+  "editor.formatOnSave": false,
+  "eslint.workingDirectories": [{ "directory": "backend" }, { "directory": "frontend" }],
+  "files.exclude": { "**/node_modules": true }
+}

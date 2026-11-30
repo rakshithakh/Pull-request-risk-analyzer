@@ -1,0 +1,35 @@
+# Render Blueprint for the BACKEND (Node.js, no Docker). Check Render's current docs: field names and
+# free-plan limits change. The frontend goes to Vercel (see frontend/vercel.json and the README).
+services:
+  - type: web
+    name: pr-risk-analyzer-api
+    runtime: node
+    plan: free
+    rootDir: backend
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: 22
+      - key: MIGRATIONS_DIR
+        value: ../database/migrations
+      - key: DATABASE_SSL
+        value: "true"
+      - key: DATABASE_URL
+        sync: false          # from your managed PostgreSQL (for example Neon)
+      - key: API_TOKEN
+        generateValue: true  # then paste the same value into the dashboard's Settings page
+      - key: CORS_ORIGINS
+        sync: false          # your Vercel URL, for example https://pr-risk-analyzer.vercel.app
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-2.5-flash
+      - key: GITHUB_TOKEN
+        sync: false
+      - key: GITHUB_WEBHOOK_SECRET
+        sync: false

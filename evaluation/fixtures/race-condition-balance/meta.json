@@ -1,0 +1,22 @@
+{
+  "title": "Check-then-update on an account balance",
+  "description": "Two simultaneous withdrawals can overdraw the account.",
+  "expected": [
+    {
+      "snippet": "if (rows[0].balance < amount)",
+      "categories": [
+        "logic_bug",
+        "data_access"
+      ],
+      "detectableByTools": false,
+      "note": "Race condition between read and write",
+      "lineTolerance": 1
+    }
+  ],
+  "limitations": "Concurrency bugs need reasoning about interleavings. Deterministic line-based tools cannot see them.",
+  "files": [
+    {
+      "path": "src/accounts.js"
+    }
+  ]
+}
