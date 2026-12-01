@@ -85,10 +85,6 @@ export default function Settings() {
               {s?.webhooksConfigured ? <p>GitHub&rsquo;s signature is verified on every delivery. A webhook can start an analysis (if enabled) but can never publish anything.</p>
                 : <p>Set <Env>GITHUB_WEBHOOK_SECRET</Env>, then point a GitHub webhook at <Env>/api/webhooks/github</Env> (content type JSON, event: Pull requests).</p>}
             </Integration>
-
-            <Integration icon={ScanLine} name="Semgrep (optional scanner)" ok={Boolean(s?.semgrepEnabled)} status={s?.semgrepEnabled ? 'Enabled as an extra scanner' : 'Not configured'}>
-              <p>{s?.semgrepEnabled ? 'Runs on changed files in an isolated temporary folder, with no shell and a timeout.' : <>Optional. Set <Env>SEMGREP_PATH</Env> and <Env>SEMGREP_CONFIG</Env> to add it. Check the license of the rules you choose.</>}</p>
-            </Integration>
           </>
         )}
       </div>
