@@ -59,7 +59,7 @@ export default function Layout() {
           <Outlet />
         </main>
         <footer className="mx-auto max-w-[1360px] px-4 pb-10 text-xs leading-relaxed text-fg3 sm:px-6 lg:px-8">
-          Findings are leads for a human reviewer, not proof. The risk score is a heuristic, not the probability of a breach. Nothing here guarantees code is free of bugs or vulnerabilities.
+          Findings are suggestions for a human reviewer, not verified facts. The risk score is a heuristic, not a measured probability. This tool cannot guarantee that code is free of bugs or vulnerabilities.
         </footer>
       </div>
 
