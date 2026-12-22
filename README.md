@@ -1,361 +1,206 @@
 # PR Risk Analyzer
 
-An AI agent that investigates GitHub pull requests, checks its own claims with tools, and produces an
-**evidence-based risk report**. A person decides what gets posted back to GitHub.
+An AI-assisted security review tool for GitHub pull requests. An LLM agent investigates code changes using a
+restricted set of read-only tools, every finding is verified against the actual diff, and a person approves any
+comment before it is posted to GitHub.
 
-Built with **JavaScript only**: React + Vite + Tailwind on the front, Node.js + Express on the back, PostgreSQL for
-data, and Google's Gemini API (official `@google/genai` SDK) for the AI part. **No Docker, no TypeScript.**
+**Live demo:** https://pull-request-risk-analyzer.onrender.com (the first load may take about a minute on the free tier)
 
-> **Read this first.** This project reports *leads for a human reviewer*, not proof. It cannot find every bug or
-> vulnerability, the risk score is a heuristic (not the probability of a breach), and several parts have **not** been
-> tested against the real GitHub and Gemini services (see [Honest status](#honest-status-what-was-and-was-not-verified)).
+![Analysis overview](docs/screenshots/analysis-overview.png)
 
-## What it does
+## Features
 
-- **Fetches a pull request** from GitHub (token or GitHub App), including the diff. If GitHub gives only part of the
-  diff, the analysis says so and marks itself *incomplete*. It never pretends a partial diff is the whole PR.
-- **Runs deterministic tools first** (no AI): ESLint, a secret scan, a pattern scan for risky code, an optional Semgrep.
-- **Lets an AI agent investigate**: Gemini may ask to read code, search, or verify a quote. *Your backend* checks and
-  runs each request. Gemini never runs anything.
-- **Checks every claim against the diff.** A finding must quote real changed code, or it is thrown away.
-- **Scores the risk** from 0 to 100 with a documented formula you can read and explain.
-- **Shows everything in a dashboard**: risk gauge, severity/confidence charts, findings with evidence, the full tool
-  timeline, history, Markdown/JSON export, dark and light themes.
-- **Keeps a human in charge.** You approve findings; publishing to GitHub is a separate explicit step with a preview
-  and a confirmation. It never merges, never pushes commits, never edits files.
-- **Has a demo mode** that works with no GitHub or Gemini credentials (clearly labelled DEMO).
-
-## The dashboard
-
-Dark-first, with a light theme (toggle in the top bar). Highlights:
-
-- **Collapsible sidebar** with live runtime status (backend, Gemini, GitHub). Press `[` to collapse it.
-- **Command palette**: `Ctrl/Cmd + K` jumps to any page, runs a demo scenario, or opens a recent analysis.
-- **Overview** with KPIs, a risk trend across recent analyses, a severity donut, and integration readiness.
-- **Analysis page** with the glowing agent pipeline, a radial risk gauge, score breakdown, and findings with evidence.
-- **Findings inbox** that gathers findings from your most recent analyses (built from the existing API).
-- **Agent timeline** showing every step, tool call (baseline vs model), blocked request, duration and tokens.
-- **Integrations** page for Gemini, GitHub, webhooks and Semgrep, with a live GitHub rate-limit check.
-- Loading skeletons, empty states, and layouts that work from phone to desktop.
-
-Preview the production build against a running backend: `cd frontend && npm run build && npm run preview` (port 4173).
-
-## Screenshots
-
-Screenshots were not generated in the build environment. Take your own after you start the app and put them in a
-`docs/screenshots/` folder:
-
-| Screen | Where |
-|---|---|
-| Overview | `/` *(add screenshot)* |
-| Analysis result (risk gauge, charts) | `/analyses/<id>` *(add screenshot)* |
-| Finding details with evidence | click any finding *(add screenshot)* |
-| Agent timeline (tool calls, rejected calls) | "Agent timeline" tab *(add screenshot)* |
+- **Agentic AI review.** Gemini investigates a pull request through five read-only tools (`list_changed_files`,
+  `read_diff`, `read_file_context`, `search_context`, `verify_finding`). The backend validates every tool request
+  against an allowlist, checks its arguments, enforces time and iteration limits, and records each call.
+- **Evidence-based findings.** Each AI finding must quote code that appears on a changed line. Unsupported claims
+  are discarded and wrong line numbers are corrected. Deterministic scanners (ESLint, secret detection, risky-pattern
+  checks) run without AI and provide confirmed findings.
+- **Explainable risk score.** A 0–100 score computed from severity, verification status, confidence and file
+  sensitivity, using a documented formula.
+- **Human-approved publishing.** Findings are reviewed in the dashboard. Only approved findings can be posted, as
+  review comments, after a preview and an explicit confirmation. The tool never merges, pushes or edits files.
+- **GitHub sign-in and multi-user isolation.** Users sign in with GitHub OAuth. They choose repositories from their
+  own GitHub App installations, and their analyses, findings and history are private to them.
+- **Dashboard.** Overview with trend charts, a findings inbox, an agent timeline showing every step and tool call,
+  Markdown and JSON report export, and dark and light themes.
+- **Demo mode.** Three sample pull requests run without GitHub or Gemini credentials. The tools run on the sample
+  code; the AI steps are scripted and clearly labelled.
 
 ## Architecture
 
 ```
- Browser (React dashboard)                       GitHub                    Gemini API
-        |  JSON over HTTPS                          ^   |                       ^
-        v                                           |   | webhooks              | tool requests / findings
- +--------------------------- Express backend ------+---v----------------------+------------------+
- |  middleware: auth token, rate limits, CORS, validation, error handling, redaction               |
- |                                                                                                  |
- |  routes -> controllers -> services -> AGENT ORCHESTRATOR (state machine)                         |
- |                                          |                                                       |
- |             1 ingest --> 2 baseline tools --> 3 investigate loop --> 4 synthesize --> 5 score    |
- |             (GitHub)    (ESLint, secrets,     (model asks, WE        (model writes   (formula)   |
- |                          patterns, Semgrep)    validate + run)        findings; we                |
- |                                                                       verify each)               |
- +---------------------------------------------+--------------------------------------------------+
-                                               |
-                                         PostgreSQL (repositories, pull requests, analysis runs,
-                                         agent steps, tool executions, findings, review decisions)
+React dashboard ──HTTPS/JSON──▶ Express API ──▶ Analysis service ──▶ Agent orchestrator
+                                     │                                  │
+                                     │                                  ├─ Deterministic tools (ESLint, secret scan, pattern scan)
+                                     │                                  ├─ Read-only tools for the model (allowlisted, validated)
+                                     │                                  └─ Gemini API (tool requests, structured findings)
+                                     ├─ GitHub REST API (OAuth, App installations, pull requests)
+                                     └─ PostgreSQL (users, sessions, analyses, steps, tool calls, findings, decisions)
 ```
 
-More detail: [ARCHITECTURE.md](ARCHITECTURE.md), [AGENT_DESIGN.md](AGENT_DESIGN.md).
+The analysis runs as a state machine: `ingest → baseline tools → investigate → synthesize → score`. Limits on
+iterations, tool calls, tokens and time are enforced in code, not in prompts. See
+[ARCHITECTURE.md](ARCHITECTURE.md) and [AGENT_DESIGN.md](AGENT_DESIGN.md) for details.
 
-## Technologies and why
+## Tech stack
 
-| Choice | Why (in plain words) |
+| Layer | Technologies |
 |---|---|
-| **React + Vite + Tailwind + Lucide** | Fast to build a clean, responsive dashboard; Tailwind keeps styling next to the markup. |
-| **Node.js + Express** | Small and widely used. The whole backend is plain JavaScript modules, easy to read top to bottom. |
-| **PostgreSQL + `pg`** | A real relational database, so findings, runs and decisions have proper keys and constraints. `pg` is the plain driver: you see every SQL query. |
-| **`@google/genai`** | Google's official SDK; supports function (tool) calling and JSON output. |
-| **ESLint (run in a child process)** | A real, trusted linter that only *parses* code. Isolated so a hostile file cannot hurt the server. |
-| **`node:test` + Vitest** | Node's built-in test runner for the backend (nothing extra to learn); Vitest for the frontend. |
-| **GitHub Actions** | CI that runs lint, tests and the evaluation on every push. |
+| Frontend | React, Vite, Tailwind CSS, React Router, Lucide icons |
+| Backend | Node.js, Express.js, REST API, helmet, express-rate-limit |
+| Database | PostgreSQL (`pg` driver), SQL migrations, parameterized queries |
+| AI | Google Gemini API via `@google/genai`, LLM tool calling, structured JSON output |
+| Integrations | GitHub OAuth, GitHub Apps, GitHub REST API, webhook signature verification |
+| Security | Server-side sessions with hashed tokens, CSRF protection, isolated subprocesses, secret masking |
+| Testing | Node.js built-in test runner, Vitest, React Testing Library |
+| CI/CD | GitHub Actions (lint, tests, evaluation), branch protection, Render auto-deploy after checks pass |
 
-## Prerequisites
+## Getting started
 
-- **Node.js 22** (tested) from <https://nodejs.org>. Node 20 should work but was not tested.
-- **Git** and **VS Code** (<https://code.visualstudio.com>).
-- **PostgreSQL 16** for real use (or Neon's free hosted one). *Not needed for the zero-setup demo.*
-- Optional: a **Gemini API key** and a **GitHub token** (see below).
+### Prerequisites
 
-## Quick start: try the demo in 2 minutes (nothing else to install)
+- Node.js 22 or later
+- PostgreSQL 16 (or a hosted database such as Neon)
+- Optional: a Gemini API key and a GitHub App or token
+
+### Quick start (demo mode, no credentials needed)
 
 ```bash
-npm run install:all          # installs backend and frontend packages
-npm run dev:backend:memory   # terminal 1: backend with a throw-away in-memory database
-npm run dev:frontend         # terminal 2: dashboard on http://localhost:5173
+npm run install:all
+npm run dev:backend:memory    # terminal 1: API on http://localhost:4000 with an in-memory database
+npm run dev:frontend          # terminal 2: dashboard on http://localhost:5173
 ```
 
-Open <http://localhost:5173>, click **Try the demo**, then **Run** on a sample. Memory mode forgets everything
-when you stop the server and is refused in production. For real use, set up PostgreSQL below.
+Open http://localhost:5173, choose **Demo scenarios**, and run a sample. In-memory mode loses all data when the
+server stops and is refused in production.
 
-## Full setup (with PostgreSQL)
-
-### 1. VS Code
-
-1. Open the project folder: `File > Open Folder > pr-risk-analyzer`.
-2. Accept the "Install recommended extensions" prompt (ESLint, Tailwind CSS IntelliSense).
-3. Open the integrated terminal: ``View > Terminal`` (or Ctrl+`). Open two terminals with the **+** button.
-
-### 2. Install PostgreSQL (no Docker)
-
-- **Windows:** download the installer from <https://www.postgresql.org/download/windows/>, remember the
-  password you set for the `postgres` user, keep port `5432`. Then open **SQL Shell (psql)**.
-- **macOS:** `brew install postgresql@16 && brew services start postgresql@16`, then `psql postgres`.
-- **Ubuntu / WSL:** `sudo apt install postgresql && sudo service postgresql start`, then `sudo -u postgres psql`.
-- **No install at all:** create a free database on a hosted provider such as Neon and copy its connection string
-  (then set `DATABASE_SSL=true`).
-
-In `psql`, create a user and database:
-
-```sql
-CREATE USER prr WITH PASSWORD 'choose-a-password';
-CREATE DATABASE prr OWNER prr;
-```
-
-### 3. Configure the backend
+### Full setup with PostgreSQL
 
 ```bash
 cd backend
-cp .env.example .env         # Windows PowerShell: copy .env.example .env
+cp .env.example .env          # Windows PowerShell: copy .env.example .env
 ```
 
-Edit `backend/.env` and set at least:
-
-```
-DATABASE_URL=postgresql://prr:choose-a-password@localhost:5432/prr
-```
-
-Every other value is optional. **Never put real keys in source code or commit `.env`** (it is in `.gitignore`).
-
-### 4. Create the tables and sample data
+Set `DATABASE_URL` in `backend/.env`, then run:
 
 ```bash
-npm run migrate              # creates all tables (safe to run again)
-npm run seed                 # optional: loads the 3 DEMO analyses
+npm run migrate               # creates the tables (safe to run again)
+npm run dev                   # API on http://localhost:4000
 ```
 
-### 5. Start everything
+In a second terminal, run `npm run dev` inside `frontend/`.
 
-```bash
-# terminal 1 (inside backend/)
-npm run dev                  # API on http://localhost:4000
+### Configuration
 
-# terminal 2 (inside frontend/)
-npm run dev                  # dashboard on http://localhost:5173
-```
+Copy `backend/.env.example` to `backend/.env`. Never commit this file.
 
-If you set `API_TOKEN`, open **Settings** in the dashboard and paste the same value.
-
-## Configure Gemini
-
-1. Open <https://aistudio.google.com> and create an API key.
-2. Put it in `backend/.env` as `GEMINI_API_KEY=...`. Do not paste it anywhere else.
-3. `GEMINI_MODEL` defaults to `gemini-2.5-flash`. Model names change, so check AI Studio for the current list.
-
-Without a key, analyses still run using the deterministic tools only, and the report says the AI was not used.
-Be aware: **enabling the AI sends the changed code to Google's API.** For private repositories the app asks for an
-explicit confirmation first, and webhooks never send private code to the AI automatically.
-
-## Connect GitHub
-
-**Option A: a token (easiest).** On GitHub: `Settings > Developer settings > Personal access tokens > Fine-grained
-tokens`. Choose only the repositories you want. Permissions: *Pull requests: Read*, *Contents: Read*,
-*Metadata: Read*. Add *Pull requests: Write* **only if** you want to publish review comments. Put it in
-`GITHUB_TOKEN`. (GitHub's menus change, so follow their current docs if the names differ.)
-
-**Option B: a GitHub App.** Create an app with the same permissions, generate a private key, then set
-`GITHUB_APP_ID` and `GITHUB_APP_PRIVATE_KEY` (the `.pem` contents with line breaks written as `\n`). Install the app on
-your repository. The backend signs a short-lived JWT and exchanges it for an installation token.
-
-**Webhooks (optional).** Set a long random `GITHUB_WEBHOOK_SECRET`, then in the app/repository settings add a webhook
-to `https://<your-backend>/api/webhooks/github`, content type `application/json`, event **Pull requests**. The
-backend verifies GitHub's signature on every request. By default a webhook does *nothing* except acknowledge it; set
-`AUTO_ANALYZE_ON_WEBHOOK=true` to start analyses automatically. A webhook can never publish anything.
-GitHub cannot reach `localhost`, so test webhooks against a deployed backend or a tunnel.
-
-## Demo mode
-
-`Analyze > Demo mode` runs three built-in sample pull requests. The **tools run for real** on the sample code; only
-the AI steps are **scripted** (no Gemini). Everything demo is labelled `DEMO`: in the UI, the database
-(`mode = 'demo'`), the API, and exported reports. Demo analyses can never be published to GitHub. The injection demo
-shows the safety design: the scripted "AI" obeys a planted comment and says *no issues*, tries a forbidden tool
-(rejected and logged), and yet the deterministic tools still report the real problems.
-
-## Run the tests
-
-```bash
-cd backend && npm test               # backend: in-memory Postgres, no accounts needed
-cd backend && TEST_DATABASE_URL=postgresql://prr:pw@localhost:5432/prr_test npm test   # against a real Postgres
-cd frontend && npm test              # UI tests against the real backend
-npm run lint                         # from the project root: ESLint for both
-cd backend && npm run eval           # evaluation on planted bugs (no AI, no cost)
-```
-
-No test calls GitHub or Gemini: both are replaced by fakes. See [TESTING.md](TESTING.md).
-
-## Troubleshooting
-
-| Problem | Fix |
+| Variable | Purpose |
 |---|---|
-| `Invalid configuration: DATABASE_URL is required` | Set `DATABASE_URL` in `backend/.env`, or use `npm run dev:memory`. |
-| `ECONNREFUSED 127.0.0.1:5432` | PostgreSQL is not running. Start the service (see install step). |
-| `password authentication failed` | The user/password in `DATABASE_URL` does not match what you created in psql. |
-| Dashboard says "Cannot reach the backend" | Start the backend (`npm run dev` in `backend/`). It must be on port 4000. |
-| Dashboard says "needs an API token" | Paste the backend's `API_TOKEN` on the **Settings** page. |
-| `github_not_configured` | Add `GITHUB_TOKEN`, or use demo mode. |
-| `github_rate_limited` | Wait until the reset time shown in the message, or use a token. |
-| `llm_auth_error` in an analysis | The Gemini key is wrong or not allowed for that model. The analysis still shows tool findings. |
-| Analysis is `partial` | Read the yellow notices on the analysis page: incomplete diff, AI stopped early, or a tool timed out. |
-| `Cannot find module` after pulling changes | Run `npm run install:all` again. |
-| CORS error in the browser console | Add the frontend's address to `CORS_ORIGINS` and restart the backend. |
-| SSL error with a hosted database | Set `DATABASE_SSL=true` (or `no-verify` if the certificate check fails). |
+| `DATABASE_URL` | PostgreSQL connection string |
+| `DATABASE_SSL` | `true` for hosted databases that require SSL |
+| `GEMINI_API_KEY`, `GEMINI_MODEL` | Enables the AI investigator; without a key, only deterministic tools run |
+| `GITHUB_TOKEN` | Single-user access with a personal token (simplest option for local use) |
+| `AUTH_MODE` | `none` for single-user use; `github` for GitHub sign-in with per-user access |
+| `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | OAuth credentials of the GitHub App (multi-user mode) |
+| `GITHUB_APP_ID`, `GITHUB_APP_SLUG`, `GITHUB_APP_PRIVATE_KEY` | GitHub App identity and private key (one line, with `\n` for line breaks) |
+| `SESSION_SECRET` | At least 32 random characters (multi-user mode) |
+| `BASE_URL` | Public address of the app, for example `http://localhost:5173` locally |
+| `API_TOKEN` | Shared API token (single-user mode); required in production |
+| `GITHUB_WEBHOOK_SECRET` | Optional. Enables webhook signature checks |
 
-## Deploy (no Docker)
+### Setting up the GitHub App
 
-**1. Database.** Create a managed PostgreSQL (for example on Neon). Copy the connection string.
+1. Create a GitHub App under **Settings → Developer settings → GitHub Apps**.
+2. Set the **Callback URL** to `BASE_URL/api/auth/github/callback` and the **Setup URL** to
+   `BASE_URL/api/auth/github/setup`.
+3. Set repository permissions: **Pull requests** (read and write, needed only for publishing), **Contents**
+   (read-only) and **Metadata** (read-only).
+4. Generate a client secret and a private key, then fill in the variables above.
+5. Install the app on your account, and choose the repositories it may access.
 
-**2. Backend on Render.** New Web Service from your Git repository, runtime **Node**, root directory `backend`,
-build command `npm ci`, start command `npm start`, health check `/api/health`. Environment variables (see
-`render.yaml`): `NODE_ENV=production`, `DATABASE_URL`, `DATABASE_SSL=true`, `API_TOKEN` (16+ characters; Render can
-generate one), `CORS_ORIGINS` (your Vercel address), `MIGRATIONS_DIR=../database/migrations`, and optionally
-`GEMINI_API_KEY`, `GITHUB_TOKEN`, `GITHUB_WEBHOOK_SECRET`. Migrations run automatically at start. In production
-the server **refuses to start** without a strong `API_TOKEN`, with `DB_MODE=memory`, or with `CORS_ORIGINS=*`.
+Webhooks are optional. The app works without them.
 
-**3. Frontend on Vercel.** Import the repository, set the root directory to `frontend`, add
-`VITE_API_URL=https://<your-render-service>.onrender.com`, deploy. (`frontend/vercel.json` already routes all paths
-to the app.) Then open the site, go to **Settings** and paste the `API_TOKEN`.
+## Usage
 
-Free-tier notes: Render's free web services sleep when idle, so the first request after a pause can take about a
-minute. Running analyses live in the server's memory, so a restart marks unfinished ones as failed (you can start
-them again). Check each provider's current free-plan limits.
+1. Sign in with GitHub (multi-user mode), or open the dashboard directly (single-user mode).
+2. Choose a repository from your installations, then an open pull request.
+3. Wait for the agent to finish. The timeline shows each step and tool call.
+4. Review the findings: open one to see its evidence, the recommended fix and the verification status.
+5. Approve the findings you agree with, preview the comments, and confirm to post them to the pull request.
 
-## Learn how it works
+## Testing
 
-### What "agentic AI" means here
+```bash
+cd backend  && npm test       # 112 tests: API, security, agent logic, database (in-memory by default)
+cd frontend && npm test       # 31 tests: components, pages and user journeys against a real backend
+npm run lint                  # ESLint for both packages
+cd backend  && npm run eval   # tool-only evaluation on planted bugs (no AI, no cost)
+```
 
-A plain "LLM wrapper" sends code to a model and prints the answer. This project is *agentic* because the model works
-in a **loop with tools**: it looks at the situation, **chooses** an action (read a file, search, verify a quote),
-sees the **result**, and decides what to do next, until it has enough evidence. Around that loop, the backend adds
-the things that make an agent trustworthy: a state machine, hard limits, an allowlist, validation, and evidence checks.
+Set `TEST_DATABASE_URL` to run the backend tests against a real PostgreSQL database. No test calls GitHub or Gemini;
+both are replaced with fakes.
 
-### How tool calling works
+The backend suite covers sign-in and CSRF protection, session handling, cross-user isolation, repository access
+checks, publishing rules, webhook signatures, tool allowlisting, argument validation, the risk score, and the Gemini
+retry logic. CI runs lint and the backend and frontend suites on every pull request.
 
-You describe your tools to Gemini (name, purpose, argument schema). Gemini can reply with a *function call request*
-such as "run `read_diff` with `{path: 'a.js'}`". That is only text. **Your backend** decides whether the tool is
-allowed, validates the arguments, runs it (with a timeout), records it in the database, and sends the result back.
-The model never executes anything.
+## Deployment
 
-### What the orchestrator does
+The backend and dashboard are deployed together on Render as one Node.js web service:
 
-`backend/src/agent/orchestrator.js` runs the state machine
-`queued > ingesting > baseline > investigating > synthesizing > scoring > done`, enforces the limits (max iterations,
-max tool calls, max tokens, timeouts, max forbidden-tool attempts), records every step and tool call, and degrades
-gracefully (for example, an invalid API key gives a `partial` result that still contains tool findings).
+1. Create a managed PostgreSQL database (for example on Neon).
+2. Create a Render Web Service from this repository, with root directory `backend`, build command
+   `npm ci && npm --prefix ../frontend ci --include=dev && npm --prefix ../frontend run build`, start command
+   `npm start`, and health check `/api/health`.
+3. Add the environment variables from the configuration table, with `NODE_ENV=production`, `DATABASE_SSL=true`,
+   `AUTH_MODE=github`, and `BASE_URL` and `CORS_ORIGINS` set to the Render address.
+4. Set the GitHub App's callback and setup URLs to the Render address.
+5. Enable **Auto-Deploy → After CI Checks Pass**, so a merge deploys only after tests pass.
 
-### How evidence validation works
-
-- Tool findings are *deterministic*: same code, same result, tied to a changed line. Status **confirmed**.
-- The model must return JSON where each finding includes the **exact code** it is talking about. The backend looks
-  for that quote on the added lines. Found on the claimed line: kept. Found on exactly one other line: the line number is
-  corrected. Not found: **discarded and counted**. So a made-up finding or a wrong line number cannot reach you.
-- The model cannot suppress tool findings and cannot give itself a high severity: high needs high confidence **and**
-  the file must have been inspected with tools.
-- A model-only finding is at best **likely**; if it was not inspected or the model was unsure it is **unverified**.
-
-### How risk scoring works
-
-`points = severity points x verification factor x confidence factor x impact multiplier`, then
-`score = round(100 x (1 - e^(-total points / 60)))`. Tables and a worked example are in the app (**How scoring works**)
-and in [AGENT_DESIGN.md](AGENT_DESIGN.md). It is deterministic and clearly a heuristic.
-
-### How this differs from a basic LLM wrapper
-
-| LLM wrapper | This project |
-|---|---|
-| One prompt, one answer | A bounded loop of model requests and real tool results |
-| Trusts whatever the model says | Verifies every claim against the diff; rejects invented lines and files |
-| No record of how it got there | Every step and tool call stored and shown in a timeline |
-| Prompt text is the only "security" | Allowlist, argument validation, timeouts, isolation and limits enforced in code |
-| Model decides everything | Deterministic tools always run, and a person approves anything posted |
-
-### How to explain it in an SDE interview
-
-1. **Problem:** AI code review is useful but unreliable (invented line numbers, false alarms, prompt injection).
-2. **Design:** deterministic tools as ground truth + a bounded agent loop + strict verification + human approval.
-3. **Backend skills:** REST API design, validation, centralized errors, PostgreSQL schema/migrations/transactions,
-   background jobs, rate limiting, webhook signature verification, GitHub rate-limit handling.
-4. **Security thinking:** untrusted input everywhere (diffs, filenames, tool output), allowlisted tools, isolated
-   subprocess with an empty environment, secret masking, no secrets in the frontend bundle, explicit consent for private repos.
-5. **Testing:** 90+ backend tests, fakes for GitHub/Gemini, prompt-injection cases, and a small evaluation with
-   measured recall/precision (and honest limits).
-6. **Trade-offs you can discuss:** in-process job queue vs a real queue, one shared API token vs user accounts,
-   line-based scanners vs data-flow analysis, free-tier limits.
-
-### Important trade-offs and limitations
-
-- **Not exhaustive.** Tools miss what they cannot see; the AI can miss or invent things (the checks catch invented
-  *code references*, not wrong *reasoning*).
-- **The AI sees the diff and the files you let it read, not the whole repository.**
-- **Scanners are simple.** The pattern scan is line-based regex (like a tiny Semgrep) and will have false positives and misses.
-- **Jobs run inside the server process.** One instance only; a restart fails unfinished analyses. A real queue
-  (BullMQ, pg-boss) is the next step for scale.
-- **One shared API token**, no user accounts or per-user permissions.
-- **Code goes to a third party** (Google) when the AI is enabled. Read Google's data-use terms for the API tier you use.
-- Free-tier hosting sleeps and has limits.
-
-## Honest status: what was and was not verified
-
-**Verified by running it (in the build sandbox):**
-- Backend test suite: **90 tests pass**, on both an in-memory Postgres and a real PostgreSQL 16.
-- Frontend: **25 tests pass**, including UI journeys rendered in a simulated browser (jsdom) against the real backend;
-  production build succeeds; ESLint is clean in both packages. The redesigned dashboard was also screenshotted in a real
-  headless Chrome (desktop and mobile, dark and light) and inspected by eye. Other browsers were not tried.
-- Migrations, queries, JSONB columns and constraints behave identically on both database engines.
-- The evaluation (tools only): 14 of 17 planted issues found, 0 false alarms on 2 clean PRs (see [TESTING.md](TESTING.md)).
-- The agent loop, allowlist, limits, timeouts, incomplete-diff handling and injection demo, end to end.
-
-**NOT verified (needs you, with real credentials):**
-- **Real Gemini calls.** The SDK usage was written against the SDK's published type definitions and tested with a
-  fake client. Model names/behaviour may differ; no Gemini evaluation was run.
-- **Real GitHub calls.** The client is tested against a fake `fetch` (pagination, rate limits, retries, App JWT signing,
-  review payloads), never against `api.github.com`. Real webhook delivery was not tested.
-- **Semgrep** is tested with a fake executable only.
-- **Deployment** to Render/Vercel and the `render.yaml`/`vercel.json` files were not exercised.
-- **Other browsers and devices**: only headless Chrome was used. No automated accessibility audit (keyboard and ARIA basics were built in and unit-tested).
-- Windows and macOS, Node 20, and load/performance testing.
-- Known advisory: ESLint's dependency `minimatch` has a denial-of-service advisory with no upstream fix; see [SECURITY.md](SECURITY.md).
+The server refuses to start in production without a strong `API_TOKEN` (in single-user mode), with the in-memory
+database, or with `CORS_ORIGINS=*`.
 
 ## Project structure
 
 ```
-backend/src/
-  config/       environment loading and validation
-  routes/ controllers/ validators/ middleware/   the HTTP layer
-  services/     analysis, publishing, reports, ingestion
-  agent/        orchestrator, tools/, findings checks, risk score, prompts, secrets
-  integrations/ GitHub client, Gemini provider, scripted provider, webhook signature
-  database/     pool, migrations runner, store (all SQL), seed
-  demo/         the three demo pull requests
-  utils/        diff parsing, logging with redaction, errors, validation
-backend/tests/  90 tests          database/migrations/  SQL schema
-evaluation/     planted-bug sample PRs, runner, baseline
-frontend/src/   pages, components, hooks, services, utils
+backend/
+  src/
+    config/        environment loading and validation
+    routes/        HTTP routes (auth, analyses, repositories, webhooks)
+    controllers/   request handling
+    services/      analysis, publishing, reports, authentication, ingestion
+    agent/         orchestrator, tools, finding verification, risk score, prompts, secret detection
+    integrations/  GitHub client, Gemini provider, webhook signature verification
+    database/      connection pool, migrations runner, data access layer
+    middleware/    authentication, CSRF, rate limits, error handling
+  tests/           backend test suite
+database/migrations/   SQL schema (applied in order)
+frontend/
+  src/             pages, components, hooks, services, utils
+evaluation/        planted-bug sample pull requests and the evaluation runner
 .github/workflows/ci.yml
 ```
+
+## Limitations
+
+- **Analysis quality depends on the model.** The AI can miss issues or misjudge context. The verification step
+  prevents unsupported claims from being shown as findings, but it cannot confirm that a finding is correct.
+- **The scanners are line-based.** They find known patterns, so they produce some false positives and miss issues
+  that span several lines.
+- **Evaluation is small.** The planted-bug evaluation has 17 issues across 13 sample pull requests and was written by
+  the author. It measures regressions, not real-world accuracy.
+- **Single-instance design.** Analyses run inside the server process and sessions are stored in the database. A restart
+  marks running analyses as failed. A queue would be needed to scale horizontally.
+- **Free-tier hosting.** The demo service sleeps when idle and may be slow to start.
+- **Code is sent to a third party when AI is enabled.** Changed code goes to Google's Gemini API. Private repositories
+  require explicit consent before analysis.
+
+## Security
+
+Security notes, threat model and reporting instructions are in [SECURITY.md](SECURITY.md). Please report
+vulnerabilities privately through a GitHub security advisory rather than a public issue.
+
+## License
+
+Add a license file before publishing the repository, for example MIT.
