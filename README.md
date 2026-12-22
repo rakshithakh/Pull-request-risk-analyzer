@@ -119,7 +119,7 @@ Copy `backend/.env.example` to `backend/.env`. Never commit this file.
 4. Generate a client secret and a private key, then fill in the variables above.
 5. Install the app on your account, and choose the repositories it may access.
 
-Webhooks are optional. The app works without them.
+Webhooks are optional !! The app works without them.
 
 ## Usage
 
