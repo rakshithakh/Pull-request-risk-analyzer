@@ -156,7 +156,7 @@ The backend and dashboard are deployed together on Render as one Node.js web ser
 3. Add the environment variables from the configuration table, with `NODE_ENV=production`, `DATABASE_SSL=true`,
    `AUTH_MODE=github`, and `BASE_URL` and `CORS_ORIGINS` set to the Render address.
 4. Set the GitHub App's callback and setup URLs to the Render address.
-<!-- CI/CD automatic deployment verification -->
+ <!-- CI/CD automatic deployment verification -->
 6. Enable **Auto-Deploy → After CI Checks Pass**, so a merge deploys only after tests pass.
 
 The server refuses to start in production without a strong `API_TOKEN` (in single-user mode), with the in-memory
