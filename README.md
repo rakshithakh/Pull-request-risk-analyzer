@@ -42,15 +42,23 @@ Preview the production build against a running backend: `cd frontend && npm run 
 
 ## Screenshots
 
-Screenshots were not generated in the build environment. Take your own after you start the app and put them in a
-`docs/screenshots/` folder:
+The deployment workflow was verified from pull request merge through GitHub Actions and Render auto-deploy.
 
-| Screen | Where |
-|---|---|
-| Overview | `/` *(add screenshot)* |
-| Analysis result (risk gauge, charts) | `/analyses/<id>` *(add screenshot)* |
-| Finding details with evidence | click any finding *(add screenshot)* |
-| Agent timeline (tool calls, rejected calls) | "Agent timeline" tab *(add screenshot)* |
+### Pull request merged
+
+![GitHub merge](/docs/screenshots/github-merge.png)
+
+### Merge status and branch checks
+
+![GitHub merge successful](/docs/screenshots/github-merge-successful.png)
+
+### GitHub Actions run
+
+![GitHub Actions successful workflows](/docs/screenshots/github-actions-run.png)
+
+### Render auto-deploy
+
+![Render auto-deploy successful](/docs/screenshots/render-auto-deploy.png)
 
 ## Architecture
 
